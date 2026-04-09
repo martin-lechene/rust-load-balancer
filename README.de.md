@@ -105,24 +105,47 @@ Qualität: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test
 
 ## Benchmark (übliche HTTP-Lastwerkzeuge)
 
-Drei **Test-Backends** und den Load Balancer starten (z. B. `config.toml` mit `127.0.0.1:3001–3003`):
+### Gemessene Ergebnisse (Beispiel)
 
-```bash
-./target/release/backend_server --port 3001 &
-./target/release/backend_server --port 3002 &
-./target/release/backend_server --port 3003 &
-./target/release/load_balancer --config config.toml
+Diese Werte wurden am **2026-04-09** unter **Windows** mit **`cargo build --release`**, **Python 3.13**, drei `backend_server`-Instanzen (`127.0.0.1:13001–13003`), Load Balancer auf **`127.0.0.1:18080`** und Konfigurationen unter `bench/` (Health-Checks **aus**) erfasst. Lastgenerator: **`scripts/bench_http.py`** (stdlib-`urllib`, mehrfädig; misst End-to-End über den Proxy).
+
+| Algorithmus | Anfragen | Parallelität | Dauer (s) | RPS | Erfolg % | p50 (ms) | p95 (ms) |
+|-------------|----------|--------------|-----------|-----|----------|----------|----------|
+| round-robin | 4000 | 40 | 3.88 | 1032 | 99.0 | 26.2 | 53.7 |
+| round-robin | 4000 | 80 | 3.62 | 1106 | 98.8 | 27.5 | 53.5 |
+| least-connections | 2500 | 40 | 2.10 | 1191 | 100 | 23.3 | 44.9 |
+| random | 2500 | 40 | 4.30 | 582 | 100 | 29.9 | 63.1 |
+
+**Hinweise:** Absolutes RPS hängt von CPU, OS-Scheduler und Loopback ab; der Proxy **puffert** Antwortkörper. Eine geringe Fehlerrate bei hoher Parallelität mit dem Python-Client ist normal (Grenzen der Verbindungswiederverwendung). Messen Sie auf Ihrer Hardware neu, bevor Sie mit anderen Stacks vergleichen.
+
+**Reproduzieren (PowerShell, Repo-Root):**
+
+```powershell
+pwsh -File scripts/run-benchmark.ps1
 ```
 
-Last auf den Front-End-Port (**Port bei Bedarf anpassen**):
+**Manuell** — drei Backends und Load Balancer (Ports wie `bench/bench-config.toml`):
 
-### wrk
+```bash
+./target/release/backend_server --port 13001 &
+./target/release/backend_server --port 13002 &
+./target/release/backend_server --port 13003 &
+./target/release/load_balancer --config bench/bench-config.toml
+```
+
+Dann:
+
+```bash
+python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
+```
+
+### wrk (Durchsatz, aggregierte Latenz)
 
 ```bash
 wrk -t4 -c100 -d30s --latency http://127.0.0.1:8080/
 ```
 
-### hey
+### hey (Go, schnell installierbar)
 
 ```bash
 hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
@@ -134,15 +157,15 @@ hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
 ab -n 20000 -c 100 http://127.0.0.1:8080/
 ```
 
-### curl
+### curl (Smoke / leichte Last)
 
 ```bash
 for i in $(seq 1 200); do curl -s -o /dev/null http://127.0.0.1:8080/ & done; wait
 ```
 
-Verteilung prüfen: `curl -s http://127.0.0.1:8080/__lb/stats | jq .`
+Während oder danach die Verteilung prüfen: `curl -s http://127.0.0.1:8080/__lb/stats | jq .` (oder ohne `jq`).
 
-Der Proxy **puffert** Antwortkörper; **Algorithmen** auf derselben Maschine vergleichen.
+Ergebnisse hängen von Hardware, Kernen, Loopback und Puffern ab; vergleichen Sie **Algorithmen** auf derselben Maschine für aussagekräftige relative Werte.
 
 ## Test-Backend
 
@@ -150,39 +173,40 @@ Der Proxy **puffert** Antwortkörper; **Algorithmen** auf derselben Maschine ver
 
 ```bash
 ./target/release/backend_server --port 3001
-./target/release/backend_server 3002 --bind 127.0.0.1
+./target/release/backend_server --port 3002 --bind 127.0.0.1
 ```
 
 ## Admin-API
 
 | Endpoint | Beschreibung |
-|----------|----------------|
+|----------|--------------|
 | `GET /__lb/stats` | JSON-Statistiken pro Backend |
 | `GET /__lb/health` | Globale Gesundheit (`{"healthy":2,"total":3}`) |
 
-Mit `--admin-token`: `Authorization: Bearer <token>` oder `X-Admin-Token: <token>`.
+Mit `--admin-token` müssen `/__lb/*`-Anfragen  
+`Authorization: Bearer <token>` oder `X-Admin-Token: <token>` senden. Ohne Token sind diese URLs öffentlich: Netzwerk einschränken oder Token setzen.
 
 ## CLI-Optionen
 
 | Option | Standard | Beschreibung |
 |--------|----------|--------------|
-| `--config` | (keine) | TOML-Datei |
+| `--config` | (keine) | TOML-Datei (siehe `config.example.toml`) |
 | `--listen` | `127.0.0.1:8080` | Listen-Adresse |
 | `--backends` | (Pflicht*) | Upstream-URLs (* außer mit `--config`) |
-| `--algorithm` | `round-robin` | Algorithmus |
-| `--health-check-interval` | `5` | Intervall (s), `0` = aus |
-| `--timeout` | `30` | Timeout (s) |
+| `--algorithm` | `round-robin` | Balancing-Algorithmus |
+| `--health-check-interval` | `5` | Health-Intervall (s), `0` = aus |
+| `--timeout` | `30` | Upstream-Timeout (s) |
 | `--max-retries` | `2` | Max. Wiederholungen |
-| `--ip-hash-cache` | `10000` | LRU-Größe IP-Hash |
+| `--ip-hash-cache` | `10000` | Max. LRU-Einträge IP-Hash |
 | `--admin-token` | (keine) | Geheimnis für `/__lb/*` |
 
 ## Algorithmen
 
-- **round-robin** — Gleichmäßige Verteilung
-- **least-connections** — Wenigste aktive Verbindungen
-- **random** — Zufällig
-- **ip-hash** — Client-IP-Affinität (FNV-1a), LRU
-- **weighted-round-robin** — Nginx-ähnlich, Gewichte bei Ausfall zurücksetzen
+- **round-robin** — Gleichmäßige zyklische Verteilung
+- **least-connections** — Backend mit den wenigsten aktiven Verbindungen
+- **random** — Zufälliges gesundes Backend
+- **ip-hash** — Client-IP-Affinität (FNV-1a), LRU-Cache
+- **weighted-round-robin** — Nginx-ähnlich; Gewichte werden bei Ausfall zurückgesetzt
 
 ## Architektur
 
@@ -190,21 +214,21 @@ Mit `--admin-token`: `Authorization: Bearer <token>` oder `X-Admin-Token: <token
 Client → Load Balancer (Tokio, HTTP/1.1 pro Verbindung)
               ├─ Health-Checker (GET {backend}/health)
               ├─ Auswahl: RR / LC / Random / IP-Hash / WRR
-              ├─ Upstream-HTTP-Client (hyper-util, Pool)
+              ├─ Upstream-HTTP-Client (hyper-util legacy, Pool)
               ├─ Retry bei 5xx / Fehler / Timeout
-              ├─ Gepufferte Bodies (Full<Bytes>)
+              ├─ Gepufferte Request-/Response-Bodies (Full<Bytes>)
               └─ Atomare Zähler + LRU für IP-Hash
 ```
 
-Health-Probe: **`{backend_url}/health`**.
+Health-Probe: **`{backend_url}/health`** (gleiches Schema/Host/Port wie die konfigurierte URL).
 
 ## Versionierung
 
-Tags **`vMAJOR.MINOR.PATCH`**. Git-Patches exportieren:
+Releases nutzen Tags **`vMAJOR.MINOR.PATCH`** (z. B. `v1.0.0`). Git-Patches exportieren (eine `.patch` pro Commit, mit `git am` anwendbar):
 
 ```bash
 mkdir -p patches
 git format-patch 37a1c74..v1.0.0 -o patches/
 ```
 
-Verzeichnis `patches/` ist in `.gitignore`.
+Das Verzeichnis `patches/` ist in `.gitignore` eingetragen, damit regenerierbare Exporte nicht committed werden.

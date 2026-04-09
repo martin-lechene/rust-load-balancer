@@ -1,16 +1,16 @@
 # Rust Load Balancer
 
-**言語：** [English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+**言語:** [English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Tokio** と **Hyper 1**（`http` 1.x）で書かれた HTTP ロードバランサーです。バージョン **1.0.0**。
+**Tokio** と **Hyper 1**（`http` 1.x）で書かれた HTTP ロードバランサー。バージョン **1.0.0**。
 
 ## 前提条件
 
-- [Rust](https://rustup.rs/)（stable ツールチェーン。最低 `rust-version` は `Cargo.toml` に記載）
+- [Rust](https://rustup.rs/)（stable ツールチェーン。最小 `rust-version` は `Cargo.toml` を参照）
 
 ## クイックインストール（先に設定、次にビルド）
 
-リポジトリには **`config.example.toml`** テンプレートがあります。手元の **`config.toml`** は Git で無視されます（秘密情報・ローカル URL 用）。
+リポジトリには **`config.example.toml`** テンプレートがあります。あなたの **`config.toml`** は Git で無視されます（秘密情報・ローカル URL）。
 
 ### 1 コマンド（Linux / macOS / Git Bash）
 
@@ -18,7 +18,7 @@
 bash scripts/install.sh
 ```
 
-存在しなければ `config.example.toml` → `config.toml` をコピーし、`cargo build --release` を実行します。
+`config.toml` が無ければ `config.example.toml` → `config.toml` をコピーし、`cargo build --release` を実行します。
 
 ### Windows（PowerShell）
 
@@ -29,7 +29,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
 ### PATH にインストール（`cargo install`）
 
-リポジトリルートで `config.toml` を編集したあと：
+クローンのルートで `config.toml` を編集したあと：
 
 ```bash
 cargo install --path . --locked
@@ -44,13 +44,13 @@ cargo run --release -- --backends http://127.0.0.1:3001 http://127.0.0.1:3002
 
 ## TOML 設定ファイル
 
-1. テンプレートをコピー：`cp config.example.toml config.toml`（または `scripts/install.sh`）。
+1. テンプレートをコピー: `cp config.example.toml config.toml`（または `scripts/install.sh`）。
 2. `listen`、`backends`、`algorithm` などを編集。
-3. 起動：`cargo run --release -- --config config.toml`
+3. 起動: `cargo run --release -- --config config.toml`
 
-**`--config`** 指定時はファイルの設定が使われます。上書きできるのは **`--backends`**（空でないリスト）と、デフォルト以外の **`--listen`**（デフォルト `127.0.0.1:8080` 以外）のみです。その他のキーは TOML のままです（clap の既定値との曖昧さを避けるため）。
+**`--config`** 指定時はファイルの設定が使われます。上書きできるのは空でない **`--backends`** と、デフォルトでない **`--listen`**（`127.0.0.1:8080` 以外）だけです。その他のキーは TOML のままです（clap のデフォルトとの曖昧さを避けるため）。
 
-キー一覧は `config.example.toml` を参照してください。
+キー一覧は `config.example.toml` を参照。
 
 ## 手動ビルド
 
@@ -58,9 +58,9 @@ cargo run --release -- --backends http://127.0.0.1:3001 http://127.0.0.1:3002
 cargo build --release
 ```
 
-品質チェック：`cargo fmt`、`cargo clippy --all-targets -- -D warnings`、`cargo test`。
+品質: `cargo fmt`、`cargo clippy --all-targets -- -D warnings`、`cargo test`。
 
-## コマンドライン例
+## コマンドライン
 
 ```bash
 # ラウンドロビン（既定）
@@ -77,7 +77,7 @@ cargo build --release
   --timeout 10 \
   --max-retries 3
 
-# 重み付きラウンドロビン（重み 1, 2, 3…）
+# 重み付きラウンドロビン（重みは自動で 1, 2, 3…）
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 http://s2:3000 http://s3:3000 \
@@ -90,39 +90,62 @@ cargo build --release
   --algorithm ip-hash \
   --ip-hash-cache 10000
 
-# 管理 API の保護
+# 管理エンドポイントを保護
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 \
   --admin-token "$LB_ADMIN_TOKEN"
 
-# ヘルスチェック無効
+# ヘルスチェックを無効化
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 \
   --health-check-interval 0
 ```
 
-## ベンチマーク（代表的な HTTP 負荷ツール）
+## ベンチマーク（一般的な HTTP 負荷ツール）
 
-**3 台**のテストバックエンドとロードバランサーを起動（例：`config.toml` で `127.0.0.1:3001–3003`）：
+### 計測結果（サンプル）
 
-```bash
-./target/release/backend_server --port 3001 &
-./target/release/backend_server --port 3002 &
-./target/release/backend_server --port 3003 &
-./target/release/load_balancer --config config.toml
+**2026-04-09**、**Windows**、**`cargo build --release`**、**Python 3.13**、3 つの `backend_server`（`127.0.0.1:13001–13003`）、ロードバランサー **`127.0.0.1:18080`**、`bench/` 配下の設定（ヘルスチェック**オフ**）で記録。負荷生成: **`scripts/bench_http.py`**（stdlib `urllib`、スレッド；プロキシ経由の E2E 計測）。
+
+| アルゴリズム | リクエスト | 同時実行 | 時間 (s) | RPS | 成功率 % | p50 (ms) | p95 (ms) |
+|--------------|------------|----------|----------|-----|----------|----------|----------|
+| round-robin | 4000 | 40 | 3.88 | 1032 | 99.0 | 26.2 | 53.7 |
+| round-robin | 4000 | 80 | 3.62 | 1106 | 98.8 | 27.5 | 53.5 |
+| least-connections | 2500 | 40 | 2.10 | 1191 | 100 | 23.3 | 44.9 |
+| random | 2500 | 40 | 4.30 | 582 | 100 | 29.9 | 63.1 |
+
+**注:** 絶対 RPS は CPU、OS スケジューラ、ループバックに依存します。プロキシはレスポンス本文を**バッファ**します。Python クライアントで高同時時にわずかなエラー率は正常（接続再利用の制限）です。他スタックと比較する前に自機で再計測してください。
+
+**再現（PowerShell、リポジトリルート）:**
+
+```powershell
+pwsh -File scripts/run-benchmark.ps1
 ```
 
-フロントへ負荷（**ポートは環境に合わせて変更**）：
+**手動再現** — 3 バックエンドと LB（ポートは `bench/bench-config.toml` と一致）:
 
-### wrk
+```bash
+./target/release/backend_server --port 13001 &
+./target/release/backend_server --port 13002 &
+./target/release/backend_server --port 13003 &
+./target/release/load_balancer --config bench/bench-config.toml
+```
+
+続けて:
+
+```bash
+python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
+```
+
+### wrk（スループット、集約レイテンシ）
 
 ```bash
 wrk -t4 -c100 -d30s --latency http://127.0.0.1:8080/
 ```
 
-### hey
+### hey（Go、インストールが速い）
 
 ```bash
 hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
@@ -134,23 +157,23 @@ hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
 ab -n 20000 -c 100 http://127.0.0.1:8080/
 ```
 
-### curl
+### curl（スモーク / 軽負荷）
 
 ```bash
 for i in $(seq 1 200); do curl -s -o /dev/null http://127.0.0.1:8080/ & done; wait
 ```
 
-配分確認：`curl -s http://127.0.0.1:8080/__lb/stats | jq .`
+実行中または後に分布を確認: `curl -s http://127.0.0.1:8080/__lb/stats | jq .`（`jq` なしでも可）。
 
-プロキシはレスポンス本文を **バッファ** します。同じマシン上では主に **アルゴリズム間** の比較が有効です。
+結果はハードウェア、CPU コア、ループバック、バッファリングに依存します。**同一マシン**で**アルゴリズム**同士を比較するのが意味があります。
 
 ## テスト用バックエンド
 
-`backend_server` は `GET /health`（JSON）でプローブに応答します。
+`backend_server` はロードバランサー向けに `GET /health`（JSON）を提供します。
 
 ```bash
 ./target/release/backend_server --port 3001
-./target/release/backend_server 3002 --bind 127.0.0.1
+./target/release/backend_server --port 3002 --bind 127.0.0.1
 ```
 
 ## 管理 API
@@ -160,52 +183,52 @@ for i in $(seq 1 200); do curl -s -o /dev/null http://127.0.0.1:8080/ & done; wa
 | `GET /__lb/stats` | バックエンド別 JSON 統計 |
 | `GET /__lb/health` | 全体の健全性（`{"healthy":2,"total":3}`） |
 
-`--admin-token` 指定時は `/__lb/*` に  
-`Authorization: Bearer <token>` または `X-Admin-Token: <token>` が必要です。
+`--admin-token` がある場合、`/__lb/*` には  
+`Authorization: Bearer <token>` または `X-Admin-Token: <token>` が必要です。本番でトークンなしだとこれらの URL は公開になります。ネットワークで制限するかトークンを有効にしてください。
 
 ## CLI オプション
 
 | オプション | 既定 | 説明 |
 |------------|------|------|
-| `--config` | なし | TOML ファイル |
+| `--config` | （なし） | TOML ファイル（`config.example.toml` 参照） |
 | `--listen` | `127.0.0.1:8080` | 待ち受けアドレス |
-| `--backends` | 必須* | アップストリーム URL（* `--config` 時はファイルから可） |
+| `--backends` | （必須*） | アップストリームのベース URL（* `--config` 使用時は除く） |
 | `--algorithm` | `round-robin` | 分散アルゴリズム |
-| `--health-check-interval` | `5` | ヘルス間隔（秒）、`0` で無効 |
-| `--timeout` | `30` | タイムアウト（秒） |
-| `--max-retries` | `2` | 最大リトライ |
-| `--ip-hash-cache` | `10000` | IP ハッシュ LRU 上限 |
-| `--admin-token` | なし | `/__lb/*` 用シークレット |
+| `--health-check-interval` | `5` | ヘルス間隔（秒）、`0` でオフ |
+| `--timeout` | `30` | アップストリームタイムアウト（秒） |
+| `--max-retries` | `2` | 失敗時の最大再試行 |
+| `--ip-hash-cache` | `10000` | IP ハッシュ LRU の最大エントリ |
+| `--admin-token` | （なし） | `/__lb/*` 用シークレット |
 
 ## アルゴリズム
 
-- **round-robin** — 均等な順番送り
+- **round-robin** — 均等なサイクル配分
 - **least-connections** — アクティブ接続が最も少ないバックエンド
-- **random** — ランダム
-- **ip-hash** — クライアント IP 親和（FNV-1a）、LRU
-- **weighted-round-robin** — Nginx 風の重み付き RR、不健康ノードで重みリセット
+- **random** — ランダムな健全バックエンド
+- **ip-hash** — クライアント IP 親和（FNV-1a）、LRU キャッシュ
+- **weighted-round-robin** — Nginx 風スムーズ重み付き RR；不健全ノードは重みリセット
 
 ## アーキテクチャ
 
 ```
-Client → Load Balancer（Tokio、接続ごとに HTTP/1.1）
-              ├─ ヘルスチェック（GET {backend}/health）
-              ├─ 選択：RR / LC / Random / IP-hash / WRR
-              ├─ アップストリーム HTTP クライアント（hyper-util legacy、プール）
-              ├─ 5xx / エラー / タイムアウト時のリトライ
-              ├─ リクエスト/レスポンス本文のバッファ（Full<Bytes>）
-              └─ アトミックカウンタ + IP-hash 用 LRU
+Client → Load Balancer (Tokio, HTTP/1.1 per connection)
+              ├─ Health checker (GET {backend}/health)
+              ├─ Selection: RR / LC / Random / IP-hash / WRR
+              ├─ Upstream HTTP client (hyper-util legacy, pool)
+              ├─ Retry on 5xx / error / timeout
+              ├─ Buffered request/response bodies (Full<Bytes>)
+              └─ Atomic counters + LRU for IP-hash
 ```
 
-ヘルスプローブは **`{backend_url}/health`**（設定 URL と同じスキーム/ホスト/ポート）。
+ヘルスプローブは **`{backend_url}/health`**（設定 URL と同じ scheme/ホスト/ポート）。
 
 ## バージョニング
 
-リリースは **`vMAJOR.MINOR.PATCH`** タグ（例：`v1.0.0`）。Git パッチをエクスポート（コミットごとに `.patch`、`git am` で適用可）：
+リリースは **`vMAJOR.MINOR.PATCH`** タグ（例: `v1.0.0`）。Git パッチをエクスポート（コミットごとに 1 つの `.patch`、`git am` で適用可）:
 
 ```bash
 mkdir -p patches
 git format-patch 37a1c74..v1.0.0 -o patches/
 ```
 
-`patches/` は `.gitignore` で無視されます。
+`patches/` は `.gitignore` 済みで、再生成可能なエクスポートをコミットしないためです。

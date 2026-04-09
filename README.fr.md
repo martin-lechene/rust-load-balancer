@@ -63,13 +63,13 @@ Qualité : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test
 ## Utilisation (ligne de commande)
 
 ```bash
-# Round-Robin (défaut)
+# Round-robin (défaut)
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://10.0.0.1:3000 http://10.0.0.2:3000 http://10.0.0.3:3000 \
   --algorithm round-robin
 
-# Least-Connections
+# Least connections
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://10.0.0.1:3000 http://10.0.0.2:3000 \
@@ -77,13 +77,13 @@ Qualité : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test
   --timeout 10 \
   --max-retries 3
 
-# Weighted Round-Robin (poids auto 1, 2, 3…)
+# Weighted round-robin (poids auto 1, 2, 3…)
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 http://s2:3000 http://s3:3000 \
   --algorithm weighted-round-robin
 
-# IP-Hash (affinité de session, cache LRU borné)
+# IP hash (affinité de session, cache LRU borné)
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 http://s2:3000 \
@@ -96,7 +96,7 @@ Qualité : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test
   --backends http://s1:3000 \
   --admin-token "$LB_ADMIN_TOKEN"
 
-# Désactiver le health check
+# Désactiver les health checks
 ./target/release/load_balancer \
   --listen 0.0.0.0:8080 \
   --backends http://s1:3000 \
@@ -105,24 +105,47 @@ Qualité : `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test
 
 ## Benchmark (outils classiques de charge HTTP)
 
-Préparer **3 backends** de test et le load balancer (ex. `config.toml` pointant vers `127.0.0.1:3001–3003`), puis dans d’autres terminaux :
+### Résultats mesurés (exemple)
 
-```bash
-./target/release/backend_server --port 3001 &
-./target/release/backend_server --port 3002 &
-./target/release/backend_server --port 3003 &
-./target/release/load_balancer --config config.toml
+Ces chiffres ont été enregistrés le **2026-04-09** sous **Windows** avec **`cargo build --release`**, **Python 3.13**, trois instances `backend_server` (`127.0.0.1:13001–13003`), load balancer sur **`127.0.0.1:18080`** et fichiers sous `bench/` (health checks **désactivés**). Générateur : **`scripts/bench_http.py`** (`urllib` stdlib, multithread ; mesure bout en bout via le proxy).
+
+| Algorithme | Requêtes | Concurrence | Durée (s) | RPS | Succès % | p50 (ms) | p95 (ms) |
+|------------|----------|-------------|-----------|-----|----------|----------|----------|
+| round-robin | 4000 | 40 | 3.88 | 1032 | 99.0 | 26.2 | 53.7 |
+| round-robin | 4000 | 80 | 3.62 | 1106 | 98.8 | 27.5 | 53.5 |
+| least-connections | 2500 | 40 | 2.10 | 1191 | 100 | 23.3 | 44.9 |
+| random | 2500 | 40 | 4.30 | 582 | 100 | 29.9 | 63.1 |
+
+**Remarques :** le RPS absolu dépend du CPU, du planificateur et du loopback ; le proxy **bufferise** les corps de réponse. Un faible taux d’erreur à forte concurrence avec le client Python est normal (limites de réutilisation des connexions). Relancez sur votre machine avant de comparer à d’autres stacks.
+
+**Rejouer (PowerShell, racine du dépôt) :**
+
+```powershell
+pwsh -File scripts/run-benchmark.ps1
 ```
 
-Charge sur le front (**remplacer le port si besoin**) :
+**Rejouer manuellement** — trois backends et le LB (ports comme `bench/bench-config.toml`) :
 
-### wrk
+```bash
+./target/release/backend_server --port 13001 &
+./target/release/backend_server --port 13002 &
+./target/release/backend_server --port 13003 &
+./target/release/load_balancer --config bench/bench-config.toml
+```
+
+Puis :
+
+```bash
+python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
+```
+
+### wrk (débit, latence agrégée)
 
 ```bash
 wrk -t4 -c100 -d30s --latency http://127.0.0.1:8080/
 ```
 
-### hey
+### hey (Go, installation rapide)
 
 ```bash
 hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
@@ -134,77 +157,78 @@ hey -n 50000 -c 50 -m GET http://127.0.0.1:8080/
 ab -n 20000 -c 100 http://127.0.0.1:8080/
 ```
 
-### curl
+### curl (smoke / charge légère)
 
 ```bash
 for i in $(seq 1 200); do curl -s -o /dev/null http://127.0.0.1:8080/ & done; wait
 ```
 
-Contrôle : `curl -s http://127.0.0.1:8080/__lb/stats | jq .`
+Pendant ou après la charge, inspectez la distribution : `curl -s http://127.0.0.1:8080/__lb/stats | jq .` (ou sans `jq`).
 
-Le proxy **bufferise** les corps de réponse ; comparez surtout les **algorithmes** sur la même machine.
+Les résultats dépendent du matériel, des cœurs, du loopback et du buffering ; comparez surtout les **algorithmes** sur la même machine pour des chiffres relatifs utiles.
 
 ## Serveur de test
 
-Le binaire `backend_server` expose `GET /health` (JSON) pour les probes.
+Le binaire `backend_server` expose `GET /health` (JSON) pour les probes du load balancer.
 
 ```bash
 ./target/release/backend_server --port 3001
-./target/release/backend_server 3002 --bind 127.0.0.1
+./target/release/backend_server --port 3002 --bind 127.0.0.1
 ```
 
 ## API d’administration
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /__lb/stats` | Statistiques JSON par backend |
+| `GET /__lb/stats` | Statistiques JSON détaillées par backend |
 | `GET /__lb/health` | Santé globale (`{"healthy":2,"total":3}`) |
 
-Si `--admin-token` est défini : `Authorization: Bearer <token>` ou `X-Admin-Token: <token>`.
+Si `--admin-token` est défini, chaque requête vers `/__lb/*` doit inclure soit  
+`Authorization: Bearer <token>`, soit `X-Admin-Token: <token>`. Sans token en production, ces URLs sont publiques : isolez le réseau ou activez le token.
 
 ## Options CLI
 
 | Option | Défaut | Description |
 |--------|--------|-------------|
-| `--config` | (aucun) | Fichier TOML |
+| `--config` | (aucun) | Fichier TOML (voir `config.example.toml`) |
 | `--listen` | `127.0.0.1:8080` | Adresse d’écoute |
 | `--backends` | (requis*) | URL des backends (* sauf si `--config`) |
-| `--algorithm` | `round-robin` | Algorithme |
-| `--health-check-interval` | `5` | Intervalle (s), 0=désactivé |
-| `--timeout` | `30` | Timeout (s) |
-| `--max-retries` | `2` | Retries max |
-| `--ip-hash-cache` | `10000` | Taille LRU IP-hash |
-| `--admin-token` | (aucun) | Secret `/__lb/*` |
+| `--algorithm` | `round-robin` | Algorithme d’équilibrage |
+| `--health-check-interval` | `5` | Intervalle health check (s), `0` = désactivé |
+| `--timeout` | `30` | Timeout requête (s) |
+| `--max-retries` | `2` | Tentatives max en cas d’erreur |
+| `--ip-hash-cache` | `10000` | Taille max du cache LRU IP-hash |
+| `--admin-token` | (aucun) | Secret pour `/__lb/*` |
 
 ## Algorithmes
 
-- **round-robin** — Distribution cyclique
-- **least-connections** — Moins de connexions actives
-- **random** — Aléatoire
-- **ip-hash** — Affinité IP (FNV-1a), LRU
-- **weighted-round-robin** — Style Nginx, poids réinitialisés si indisponible
+- **round-robin** — Distribution cyclique égale
+- **least-connections** — Backend avec le moins de connexions actives
+- **random** — Backend sain au hasard
+- **ip-hash** — Affinité par IP client (FNV-1a), cache LRU
+- **weighted-round-robin** — Style Nginx, poids réinitialisés si backend indisponible
 
 ## Architecture
 
 ```
 Client → Load Balancer (Tokio, HTTP/1.1 par connexion)
               ├─ Health checker (GET {backend}/health)
-              ├─ RR / LC / Random / IP-hash / WRR
-              ├─ Client upstream (hyper-util, pool)
-              ├─ Retry 5xx / erreur / timeout
-              ├─ Corps bufferisés (Full<Bytes>)
-              └─ Compteurs atomiques + LRU
+              ├─ Sélection RR / LC / Random / IP-hash / WRR
+              ├─ Client HTTP upstream (hyper-util legacy, pool)
+              ├─ Retry sur 5xx / erreur / timeout
+              ├─ Corps requête/réponse bufferisés (Full<Bytes>)
+              └─ Compteurs atomiques + LRU pour IP-hash
 ```
 
-Probe : **`{backend_url}/health`**.
+Le probe santé appelle **`{backend_url}/health`** (même schéma/hôte/port que l’URL configurée).
 
 ## Versioning
 
-Tags **`vMAJOR.MINOR.PATCH`**. Patches Git :
+Les releases suivent des tags **`vMAJOR.MINOR.PATCH`** (ex. `v1.0.0`). Pour exporter des patches Git (un fichier `.patch` par commit, applicables avec `git am`) :
 
 ```bash
 mkdir -p patches
 git format-patch 37a1c74..v1.0.0 -o patches/
 ```
 
-Le dossier `patches/` est ignoré par Git.
+Le dossier `patches/` est ignoré par Git (voir `.gitignore`) pour éviter de versionner des exports régénérables.
