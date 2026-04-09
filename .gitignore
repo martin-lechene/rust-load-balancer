@@ -6,3 +6,7 @@ config.toml
 
 # Regenerate with: git format-patch <base>..HEAD -o patches/
 /patches/
+
+# nginx prefix runtime files (config lives in repo; logs/pid are local)
+bench/competitors/nginx-prefix/logs/*
+!bench/competitors/nginx-prefix/logs/.gitkeep

@@ -139,6 +139,38 @@ pwsh -File scripts/run-benchmark.ps1
 python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
 ```
 
+### 与其他负载均衡器对比（相同后端）
+
+在 **相同** 三个 `backend_server` 端口（`127.0.0.1:13001–13003`）上对比 **本项目** 与 **nginx**、**HAProxy**、**Caddy**，请使用 [`bench/competitors/`](bench/competitors/README.md) 下的配置：
+
+| 前端 | 监听 | 说明 |
+|------|------|------|
+| `load_balancer`（轮询） | `127.0.0.1:18080` | `bench/bench-config.toml` |
+| nginx | `127.0.0.1:18081` | upstream 轮询 |
+| HAProxy | `127.0.0.1:18082` | `balance roundrobin`，无 check |
+| Caddy | `127.0.0.1:18083` | `reverse_proxy` `round_robin` |
+
+**自动跑一轮**（release 构建、启动后端、对每个前端跑 `scripts/bench_http.py`；`PATH` 中不存在的工具会跳过并提示）：
+
+```powershell
+pwsh -File scripts/run-benchmark-compare.ps1
+pwsh -File scripts/run-benchmark-compare.ps1 -N 4000 -C 40
+```
+
+```bash
+bash scripts/run-benchmark-compare.sh
+BENCH_N=4000 BENCH_C=40 bash scripts/run-benchmark-compare.sh
+```
+
+**公平性：** 同一 Python 客户端、相同 `-n`/`-c`、相同后端；仅更换前置代理。请填入你自己的数据——吞吐受 OS、编译选项与栈影响（此处为回环 HTTP）。
+
+| 前端（示例行） | n | c | RPS | p50 (ms) | p95 (ms) |
+|----------------|---|---|-----|----------|----------|
+| rust（轮询） | 2500 | 40 | *运行 compare 脚本* | … | … |
+| nginx | 2500 | 40 | … | … | … |
+| HAProxy | 2500 | 40 | … | … | … |
+| Caddy | 2500 | 40 | … | … | … |
+
 ### wrk（吞吐、聚合延迟）
 
 ```bash

@@ -139,6 +139,38 @@ Puis :
 python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
 ```
 
+### Comparer avec d’autres load balancers (mêmes backends)
+
+Pour mesurer **ce projet** face à **nginx**, **HAProxy** et **Caddy** sur les **mêmes trois** ports `backend_server` (`127.0.0.1:13001–13003`), utilisez les configs sous [`bench/competitors/`](bench/competitors/README.md) :
+
+| Front | Écoute | Rôle |
+|-------|--------|------|
+| `load_balancer` (round-robin) | `127.0.0.1:18080` | `bench/bench-config.toml` |
+| nginx | `127.0.0.1:18081` | Upstream round-robin |
+| HAProxy | `127.0.0.1:18082` | `balance roundrobin`, sans checks |
+| Caddy | `127.0.0.1:18083` | `reverse_proxy` `round_robin` |
+
+**Script automatique** (build release, démarre les backends, lance `scripts/bench_http.py` sur chaque front ; outils absents du `PATH` ignorés avec un message) :
+
+```powershell
+pwsh -File scripts/run-benchmark-compare.ps1
+pwsh -File scripts/run-benchmark-compare.ps1 -N 4000 -C 40
+```
+
+```bash
+bash scripts/run-benchmark-compare.sh
+BENCH_N=4000 BENCH_C=40 bash scripts/run-benchmark-compare.sh
+```
+
+**Équité :** même client Python, mêmes `-n`/`-c`, mêmes backends ; seul le proxy frontal change. Renseignez vos propres chiffres — le débit varie selon l’OS, les options de build et la pile (ici HTTP en loopback).
+
+| Front (exemple) | n | c | RPS | p50 (ms) | p95 (ms) |
+|-----------------|---|---|-----|----------|----------|
+| rust (round-robin) | 2500 | 40 | *lancer le script compare* | … | … |
+| nginx | 2500 | 40 | … | … | … |
+| HAProxy | 2500 | 40 | … | … | … |
+| Caddy | 2500 | 40 | … | … | … |
+
 ### wrk (débit, latence agrégée)
 
 ```bash

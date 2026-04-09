@@ -139,6 +139,39 @@ Then:
 python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
 ```
 
+### Comparing with other load balancers (same backends)
+
+To benchmark **this project** against **nginx**, **HAProxy**, and **Caddy** on the **same three** `backend_server` ports (`127.0.0.1:13001–13003`), use the configs under [`bench/competitors/`](bench/competitors/README.md):
+
+| Front | Listen | Role |
+|-------|--------|------|
+| `load_balancer` (round-robin) | `127.0.0.1:18080` | From `bench/bench-config.toml` |
+| nginx | `127.0.0.1:18081` | Upstream round-robin |
+| HAProxy | `127.0.0.1:18082` | `balance roundrobin`, no checks |
+| Caddy | `127.0.0.1:18083` | `reverse_proxy` `round_robin` |
+
+**Automated sweep** (builds release, starts backends, runs `scripts/bench_http.py` on each front; skips tools not on `PATH`):
+
+```powershell
+pwsh -File scripts/run-benchmark-compare.ps1
+# optional: same workload as above
+pwsh -File scripts/run-benchmark-compare.ps1 -N 4000 -C 40
+```
+
+```bash
+bash scripts/run-benchmark-compare.sh
+BENCH_N=4000 BENCH_C=40 bash scripts/run-benchmark-compare.sh
+```
+
+Fairness: same Python client, same `-n`/`-c`, same backends; only the listening proxy changes. Fill your own numbers — throughput varies by OS, build flags, and TLS (all HTTP here on loopback).
+
+| Front (example row) | n | c | RPS | p50 (ms) | p95 (ms) |
+|---------------------|---|---|-----|----------|----------|
+| rust (round-robin) | 2500 | 40 | *run compare script* | … | … |
+| nginx | 2500 | 40 | … | … | … |
+| HAProxy | 2500 | 40 | … | … | … |
+| Caddy | 2500 | 40 | … | … | … |
+
 ### wrk (throughput, aggregate latency)
 
 ```bash

@@ -139,6 +139,38 @@ Dann:
 python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
 ```
 
+### Vergleich mit anderen Load-Balancern (gleiche Backends)
+
+Um **dieses Projekt** gegen **nginx**, **HAProxy** und **Caddy** auf denselben drei `backend_server`-Ports (`127.0.0.1:13001–13003`) zu messen, Konfigurationen unter [`bench/competitors/`](bench/competitors/README.md) verwenden:
+
+| Front | Listen | Rolle |
+|-------|--------|-------|
+| `load_balancer` (round-robin) | `127.0.0.1:18080` | aus `bench/bench-config.toml` |
+| nginx | `127.0.0.1:18081` | Upstream Round-Robin |
+| HAProxy | `127.0.0.1:18082` | `balance roundrobin`, ohne Checks |
+| Caddy | `127.0.0.1:18083` | `reverse_proxy` `round_robin` |
+
+**Automatisierter Durchlauf** (Release-Build, Backends starten, `scripts/bench_http.py` pro Front; fehlende Tools im `PATH` werden übersprungen):
+
+```powershell
+pwsh -File scripts/run-benchmark-compare.ps1
+pwsh -File scripts/run-benchmark-compare.ps1 -N 4000 -C 40
+```
+
+```bash
+bash scripts/run-benchmark-compare.sh
+BENCH_N=4000 BENCH_C=40 bash scripts/run-benchmark-compare.sh
+```
+
+**Fairness:** gleicher Python-Client, gleiche `-n`/`-c`, gleiche Backends; nur der Front-Proxy wechseln. Eigene Zahlen eintragen — Durchsatz hängt von OS, Build-Flags und Stack ab (hier HTTP auf Loopback).
+
+| Front (Beispielzeile) | n | c | RPS | p50 (ms) | p95 (ms) |
+|------------------------|---|---|-----|----------|----------|
+| rust (round-robin) | 2500 | 40 | *Compare-Skript ausführen* | … | … |
+| nginx | 2500 | 40 | … | … | … |
+| HAProxy | 2500 | 40 | … | … | … |
+| Caddy | 2500 | 40 | … | … | … |
+
 ### wrk (Durchsatz, aggregierte Latenz)
 
 ```bash

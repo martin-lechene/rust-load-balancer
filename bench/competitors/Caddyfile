@@ -1,0 +1,6 @@
+# Caddy 2 — same three backends as bench/bench-config.toml (round-robin).
+127.0.0.1:18083 {
+	reverse_proxy 127.0.0.1:13001 127.0.0.1:13002 127.0.0.1:13003 {
+		lb_policy round_robin
+	}
+}

@@ -139,6 +139,38 @@ pwsh -File scripts/run-benchmark.ps1
 python scripts/bench_http.py -n 4000 -c 40 http://127.0.0.1:18080/
 ```
 
+### 他のロードバランサとの比較（同一バックエンド）
+
+**同じ** 3 つの `backend_server` ポート（`127.0.0.1:13001–13003`）で **本プロジェクト** と **nginx**、**HAProxy**、**Caddy** を比べるには、[`bench/competitors/`](bench/competitors/README.md) の設定を使います。
+
+| フロント | 待ち受け | 役割 |
+|----------|----------|------|
+| `load_balancer`（ラウンドロビン） | `127.0.0.1:18080` | `bench/bench-config.toml` |
+| nginx | `127.0.0.1:18081` | upstream ラウンドロビン |
+| HAProxy | `127.0.0.1:18082` | `balance roundrobin`、チェックなし |
+| Caddy | `127.0.0.1:18083` | `reverse_proxy` `round_robin` |
+
+**自動スイープ**（release ビルド、バックエンド起動、各フロントで `scripts/bench_http.py` を実行。`PATH` に無いツールはスキップしてメッセージ表示）:
+
+```powershell
+pwsh -File scripts/run-benchmark-compare.ps1
+pwsh -File scripts/run-benchmark-compare.ps1 -N 4000 -C 40
+```
+
+```bash
+bash scripts/run-benchmark-compare.sh
+BENCH_N=4000 BENCH_C=40 bash scripts/run-benchmark-compare.sh
+```
+
+**公平性:** 同じ Python クライアント、同じ `-n`/`-c`、同じバックエンド。変えるのは手前のプロキシだけ。数値は各自で記入（スループットは OS・ビルド・スタック依存。ここではループバック HTTP）。
+
+| フロント（例） | n | c | RPS | p50 (ms) | p95 (ms) |
+|----------------|---|---|-----|----------|----------|
+| rust（ラウンドロビン） | 2500 | 40 | *compare スクリプト実行* | … | … |
+| nginx | 2500 | 40 | … | … | … |
+| HAProxy | 2500 | 40 | … | … | … |
+| Caddy | 2500 | 40 | … | … | … |
+
 ### wrk（スループット、集約レイテンシ）
 
 ```bash
