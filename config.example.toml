@@ -1,0 +1,23 @@
+# Copy to config.toml and adjust before first run:
+#   cp config.example.toml config.toml
+#
+# Start with:
+#   cargo run --release -- --config config.toml
+#   # or after install:
+#   load_balancer --config config.toml
+
+listen = "127.0.0.1:8080"
+backends = [
+  "http://127.0.0.1:3001",
+  "http://127.0.0.1:3002",
+  "http://127.0.0.1:3003",
+]
+
+algorithm = "round-robin"
+health_check_interval = 5
+timeout = 30
+max_retries = 2
+ip_hash_cache_capacity = 10000
+
+# Uncomment to require Bearer or X-Admin-Token on /__lb/*
+# admin_token = "change-me"
