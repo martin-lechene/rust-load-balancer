@@ -15,7 +15,7 @@ use tokio::net::TcpListener;
 #[command(about = "Test HTTP backend for the load balancer", version = env!("CARGO_PKG_VERSION"))]
 struct Cli {
     /// TCP port to listen on
-    #[arg(default_value_t = 3001)]
+    #[arg(short, long, default_value_t = 3001)]
     port: u16,
 
     /// Bind address
