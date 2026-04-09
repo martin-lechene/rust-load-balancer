@@ -3,3 +3,6 @@
 config.toml
 .env
 .env.*
+
+# Regenerate with: git format-patch <base>..HEAD -o patches/
+/patches/

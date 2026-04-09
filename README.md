@@ -199,10 +199,11 @@ Le probe santé appelle **`{backend_url}/health`** (même schéma/hôte/port que
 
 ## Versioning
 
-Les releases suivent des tags **`vMAJOR.MINOR.PATCH`** (ex. `v1.0.0`). Pour exporter des patches Git (une série de fichiers `.patch`, un par commit) :
+Les releases suivent des tags **`vMAJOR.MINOR.PATCH`** (ex. `v1.0.0`). Pour exporter des patches Git (un fichier `.patch` par commit, relisables avec `git am`) :
 
 ```bash
 mkdir -p patches
-git format-patch REV_PARENT..REV_TIP -o patches/
-# Exemple après tag : git format-patch v1.0.0~1..v1.0.0 -o patches/
+git format-patch 37a1c74..v1.0.0 -o patches/
 ```
+
+Le dossier `patches/` est ignoré par Git (voir `.gitignore`) pour éviter de versionner des exports régénérables.
