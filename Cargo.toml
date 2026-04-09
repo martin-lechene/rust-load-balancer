@@ -1,27 +1,48 @@
 [package]
 name = "load_balancer"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
+rust-version = "1.74"
+description = "High-performance HTTP load balancer (Tokio + Hyper)"
+readme = "README.md"
+license = "MIT"
+keywords = ["load-balancer", "http", "proxy", "tokio", "hyper"]
+categories = ["network-programming", "web-programming::http-server"]
 
 [[bin]]
 name = "load_balancer"
-path = "src/main.rs"
+path = "src/bin/load_balancer.rs"
 
 [[bin]]
 name = "backend_server"
-path = "src/backend.rs"
+path = "src/bin/backend_server.rs"
 
 [dependencies]
-tokio = { version = "1", features = ["full"] }
-hyper = { version = "0.14", features = ["full"] }
-clap = { version = "=4.4.18", features = ["derive"] }
+anyhow = "1"
+bytes = "1"
+clap = { version = "4", features = ["derive"] }
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+lru = "0.12"
+parking_lot = "0.12"
+rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-rand = "0.8"
-parking_lot = "0.12"
-dashmap = "5"
-futures = "0.3"
-bytes = "1"
-http = "0.2"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[dev-dependencies]
+tempfile = "3"
