@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      # Glob: semver and pre-releases (e.g. v1.0.0, v1.1.0-rc.1)
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux-x86_64-gnu
+          - os: windows-latest
+            label: windows-x86_64-msvc
+          - os: macos-latest
+            label: macos-aarch64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.label }}
+
+      - name: Test
+        run: cargo test --locked --all-targets
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Stage binaries
+        shell: bash
+        run: |
+          mkdir -p stage
+          ext=""
+          [[ "${{ runner.os }}" == "Windows" ]] && ext=".exe"
+          cp "target/release/load_balancer${ext}" "stage/load_balancer-${{ matrix.label }}${ext}"
+          cp "target/release/backend_server${ext}" "stage/backend_server-${{ matrix.label }}${ext}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.label }}
+          path: stage/*
+
+  github-release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: release-*
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          generate_release_notes: true
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

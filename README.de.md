@@ -254,6 +254,14 @@ Client → Load Balancer (Tokio, HTTP/1.1 pro Verbindung)
 
 Health-Probe: **`{backend_url}/health`** (gleiches Schema/Host/Port wie die konfigurierte URL).
 
+## Mitwirken
+
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** (EN) — Branching (GitHub Flow), lokale Checks, CI/CD, Releases  
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Verhaltenskodex  
+- **[SECURITY.md](SECURITY.md)** — Sicherheitsmeldungen vertraulich  
+
+PRs sollten die **CI** bestehen (`fmt`, `clippy`, `test`, Release-Build auf Ubuntu und Windows). Tags `v*.*.*` lösen eine **GitHub Release** mit vorgebauten Binärdateien aus.
+
 ## Versionierung
 
 Releases nutzen Tags **`vMAJOR.MINOR.PATCH`** (z. B. `v1.0.0`). Git-Patches exportieren (eine `.patch` pro Commit, mit `git am` anwendbar):

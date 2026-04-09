@@ -254,6 +254,14 @@ Client → Load Balancer (Tokio, HTTP/1.1 par connexion)
 
 Le probe santé appelle **`{backend_url}/health`** (même schéma/hôte/port que l’URL configurée).
 
+## Contribuer
+
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** (EN) — branches (GitHub Flow), vérifications locales, CI/CD, releases  
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — code de conduite  
+- **[SECURITY.md](SECURITY.md)** — signalement confidentiel des vulnérabilités  
+
+Les PR doivent passer la **CI** (`fmt`, `clippy`, `test`, build release sur Ubuntu et Windows). Les tags `v*.*.*` déclenchent une **GitHub Release** avec binaires précompilés.
+
 ## Versioning
 
 Les releases suivent des tags **`vMAJOR.MINOR.PATCH`** (ex. `v1.0.0`). Pour exporter des patches Git (un fichier `.patch` par commit, applicables avec `git am`) :

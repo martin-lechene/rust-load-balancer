@@ -254,6 +254,14 @@ Client → Load Balancer (Tokio, HTTP/1.1 per connection)
 
 健康探测请求 **`{backend_url}/health`**（与配置的 scheme/主机/端口一致）。
 
+## 参与贡献
+
+- **[CONTRIBUTING.md](CONTRIBUTING.md)**（英文）— 分支策略（GitHub Flow）、本地检查、CI/CD、发版  
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — 行为准则  
+- **[SECURITY.md](SECURITY.md)** — 漏洞请私下报告  
+
+PR 需通过 **CI**（`fmt`、`clippy`、`test`、Ubuntu 与 Windows 上的 release 构建）。推送 `v*.*.*` 标签会触发带预编译二进制文件的 **GitHub Release**。
+
 ## 版本与补丁
 
 发布使用标签 **`vMAJOR.MINOR.PATCH`**（如 `v1.0.0`）。导出 Git 补丁（每个提交一个 `.patch`，可用 `git am` 应用）：

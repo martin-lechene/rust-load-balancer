@@ -254,6 +254,14 @@ Client → Load Balancer (Tokio, HTTP/1.1 per connection)
 
 ヘルスプローブは **`{backend_url}/health`**（設定 URL と同じ scheme/ホスト/ポート）。
 
+## コントリビューション
+
+- **[CONTRIBUTING.md](CONTRIBUTING.md)**（英語）— ブランチ運用（GitHub Flow）、ローカル検証、CI/CD、リリース  
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — 行動規範  
+- **[SECURITY.md](SECURITY.md)** — 脆弱性は非公開で報告  
+
+PR は **CI**（`fmt`、`clippy`、`test`、Ubuntu / Windows の release ビルド）を通す必要があります。タグ `v*.*.*` の push でプリビルド付き **GitHub Release** が作成されます。
+
 ## バージョニング
 
 リリースは **`vMAJOR.MINOR.PATCH`** タグ（例: `v1.0.0`）。Git パッチをエクスポート（コミットごとに 1 つの `.patch`、`git am` で適用可）:

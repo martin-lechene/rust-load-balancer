@@ -1,5 +1,8 @@
 # Rust Load Balancer
 
+[![CI](https://github.com/martin-lechene/rust-load-balancer/actions/workflows/ci.yml/badge.svg)](https://github.com/martin-lechene/rust-load-balancer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
 **Languages:** [English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 An HTTP load balancer written in Rust using **Tokio** and **Hyper 1** (`http` 1.x). Version **1.0.0**.
@@ -254,6 +257,14 @@ Client → Load Balancer (Tokio, HTTP/1.1 per connection)
 ```
 
 The health probe calls **`{backend_url}/health`** (same scheme/host/port as the configured URL).
+
+## Contributing
+
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — branching (GitHub Flow), local checks, CI/CD, releases  
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — community expectations  
+- **[SECURITY.md](SECURITY.md)** — report vulnerabilities privately (not via public issues)
+
+Pull requests should pass **CI** (`fmt`, `clippy`, `test`, release build on Ubuntu and Windows). Tag pushes matching `v*.*.*` trigger a **GitHub Release** with prebuilt binaries.
 
 ## Versioning
 
